@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contador de Saltos</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="apple-touch-icon" href="icono-192.png">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f172a, #020617);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 25px;
+      padding: 30px;
+      box-shadow: 0 0 25px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 42px;
+      margin-bottom: 10px;
+    }
+
+    .desc {
+      text-align: center;
+      color: #cbd5e1;
+      margin-bottom: 30px;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 25px;
+    }
+
+    input {
+      flex: 1;
+      padding: 14px;
+      border-radius: 15px;
+      border: none;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-size: 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 15px;
+      padding: 14px 18px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+
+    .add-btn {
+      background: #3b82f6;
+      color: white;
+    }
+
+    .add-btn:hover {
+      transform: scale(1.03);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.08);
+      padding: 20px;
+      border-radius: 20px;
+    }
+
+    .card p {
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .card h2 {
+      font-size: 42px;
+    }
+
+    .history {
+      background: rgba(255,255,255,0.05);
+      border-radius: 20px;
+      padding: 20px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .history h3 {
+      margin-bottom: 15px;
+      font-size: 28px;
+    }
+
+    .session {
+      background: rgba(255,255,255,0.07);
+      border-radius: 15px;
+      padding: 15px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .session-info {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .session-jumps {
+      color: #60a5fa;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .edit-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .minus {
+      background: #ef4444;
+      color: white;
+    }
+
+    .plus {
+      background: #22c55e;
+      color: white;
+    }
+
+    .delete {
+      background: #991b1b;
+      color: white;
+    }
+
+    .empty {
+      color: #94a3b8;
+      text-align: center;
+      padding: 15px;
+    }
+
+    @media (max-width: 600px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .input-area {
+        flex-direction: column;
+      }
+
+      .session {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>🪢 Contador de Saltos</h1>
+
+    <p class="desc">
+      Registrá tus sesiones de cuerda y mirá tu progreso.
+    </p>
+
+    <div class="input-area">
+      <input type="number" id="jumpInput" placeholder="Ej: 500">
+      <button class="add-btn" onclick="addJumps()">Agregar</button>
+    </div>
+
+    <div class="stats">
+      <div class="card">
+        <p>Saltos Totales</p>
+        <h2 id="totalJumps">0</h2>
+      </div>
+
+      <div class="card">
+        <p>Sesiones Registradas</p>
+        <h2 id="totalSessions">0</h2>
+      </div>
+    </div>
+
+    <div class="history">
+      <h3>📜 Historial</h3>
+      <div id="history"></div>
+    </div>
+  </div>
+
+  <script>
+    let sessions = JSON.parse(localStorage.getItem("jumpSessions")) || [];
+
+    function saveSessions() {
+      localStorage.setItem("jumpSessions", JSON.stringify(sessions));
+    }
+
+    function addJumps() {
+      const input = document.getElementById("jumpInput");
+      const jumps = parseInt(input.value);
+
+      if (!jumps || jumps <= 0) {
+        alert("Poné una cantidad válida 😭");
+        return;
+      }
+
+      const today = new Date().toLocaleDateString("es-UY");
+
+      sessions.push({
+        date: today,
+        jumps: jumps
+      });
+
+      input.value = "";
+
+      saveSessions();
+      render();
+    }
+
+    function editSession(index, amount) {
+      sessions[index].jumps += amount;
+
+      if (sessions[index].jumps < 0) {
+        sessions[index].jumps = 0;
+      }
+
+      saveSessions();
+      render();
+    }
+
+    function deleteSession(index) {
+      const confirmDelete = confirm("¿Eliminar esta sesión? 🫠");
+
+      if (!confirmDelete) {
+        return;
+      }
+
+      sessions.splice(index, 1);
+
+      saveSessions();
+      render();
+    }
+
+    function render() {
+      const history = document.getElementById("history");
+      const totalJumps = document.getElementById("totalJumps");
+      const totalSessions = document.getElementById("totalSessions");
+
+      history.innerHTML = "";
+
+      let total = 0;
+
+      sessions.forEach((session, index) => {
+        total += session.jumps;
+
+        history.innerHTML += `
+          <div class="session">
+            <div class="session-info">
+              <strong>📅 ${session.date}</strong>
+              <span class="session-jumps">${session.jumps} saltos</span>
+            </div>
+
+            <div class="edit-buttons">
+              <button class="minus" onclick="editSession(${index}, -10)">-10</button>
+              <button class="plus" onclick="editSession(${index}, 10)">+10</button>
+              <button class="delete" onclick="deleteSession(${index})">🗑</button>
+            </div>
+          </div>
+        `;
+      });
+
+      if (sessions.length === 0) {
+        history.innerHTML = `
+          <div class="empty">
+            Todavía no agregaste saltos... la cuerda está esperando 🫵
+          </div>
+        `;
+      }
+
+      totalJumps.textContent = total;
+      totalSessions.textContent = sessions.length;
+    }
+
+    render();
+  </script>
+
+</body>
+</html>
